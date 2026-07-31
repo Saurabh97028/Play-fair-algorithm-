@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arthaśāstra Playfair Cipher — 3-Rule Grid Method</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root, html[data-theme="dark"]{
+    --bg: #121d29; --bg-deep: #0b141d; --panel: #1b2c3d; --panel-2: #223951;
+    --line: #34506a; --text: #ecdfc4; --text-dim: #8fa6ba;
+    --gold: #c9a227; --vermillion: #b8502e; --vermillion-bright: #d66239;
+    --rule1: #6fae7f; --rule2: #d6a63a; --rule3: #7aa8d6;
+    --bg-glow-1: rgba(26,44,63,1); --bg-glow-2: rgba(36,33,26,1);
+    --output-text: var(--gold);
+  }
+  html[data-theme="light"]{
+    --bg: #fffaf0; --bg-deep: #fffaf0; --panel: #ffffff; --panel-2: #fdf6e3;
+    --line: #e8ddc4; --text: #2b2118; --text-dim: #7a6a52;
+    --gold: #b8860b; --vermillion: #c1502e; --vermillion-bright: #e0673f;
+    --rule1: #3f9463; --rule2: #b8860b; --rule3: #3f6fa8;
+    --bg-glow-1: rgba(255,243,214,0.6); --bg-glow-2: rgba(255,233,194,0.5);
+    --output-text: #8a5c0a;
+  }
+
+  * { box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  .pfc-page{
+    position: relative; left: 50%; width: 100vw; transform: translateX(-50%);
+    background: radial-gradient(1200px 600px at 15% -10%, var(--bg-glow-1) 0%, transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, var(--bg-glow-2) 0%, transparent 55%), var(--bg);
+    color: var(--text); font-family: 'Source Serif 4', serif; min-height:100vh;
+    transition: background .25s, color .25s;
+    overflow-x: hidden;
+  }
+  .wrap{ max-width: 1180px; margin: 0 auto; padding: 44px 24px 80px; }
+  header{ text-align:center; margin-bottom: 36px; position: relative; }
+
+  .theme-toggle{ position:absolute; top:0; right:0; display:flex; align-items:center; gap:8px;
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    background: var(--panel-2); border:1px solid var(--line); color: var(--text);
+    padding:8px 14px; border-radius:20px; cursor:pointer; transition: border-color .15s, transform .12s; }
+  .theme-toggle:hover{ border-color: var(--gold); transform: translateY(-1px); }
+  .theme-toggle .icon{ font-size:14px; line-height:1; }
+
+  .eyebrow{ font-family:'JetBrains Mono', monospace; letter-spacing:.25em; text-transform:uppercase;
+    font-size:11px; color: var(--gold); margin-bottom:12px; }
+  h1{ font-family:'Yatra One', cursive; font-weight:400; font-size: clamp(30px, 5vw, 50px);
+    margin: 0 0 10px; text-shadow: 0 0 30px rgba(201,162,39,0.18); }
+  .subtitle{ color: var(--text-dim); font-size:15px; max-width:680px; margin: 0 auto; line-height:1.6; }
+
+  .grid-2col{ display:grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items:start; }
+  @media (max-width: 880px){ .grid-2col{ grid-template-columns: 1fr; } .theme-toggle{ position:static; margin: 0 auto 18px; } }
+  .card{ background: linear-gradient(180deg, var(--panel), var(--bg-deep)); border: 1px solid var(--line);
+    border-radius: 6px; padding: 24px; box-shadow: 0 20px 40px -20px rgba(0,0,0,0.35); }
+  .card h2{ font-family:'Yatra One', cursive; font-weight:400; font-size:19px; margin:0 0 4px; color: var(--gold); }
+  .card .desc{ color: var(--text-dim); font-size:12.5px; margin-bottom:16px; line-height:1.5;}
+
+  label{ display:block; font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.1em;
+    text-transform:uppercase; color: var(--text-dim); margin-bottom:6px; }
+  input[type=text]{ width:100%; background: var(--bg-deep); border:1px solid var(--line); color: var(--text);
+    font-family:'JetBrains Mono', monospace; font-size:15px; padding:10px 12px; border-radius:4px;
+    margin-bottom:14px; outline:none; transition: border-color .15s; }
+  input[type=text]:focus{ border-color: var(--gold); }
+
+  .btnrow{ display:flex; gap:9px; margin-top:2px; flex-wrap:wrap; }
+  button{ font-family:'JetBrains Mono', monospace; font-size:12px; letter-spacing:.05em; text-transform:uppercase;
+    background: var(--vermillion); color:#fff2e6; border:none; padding:10px 16px; border-radius:4px; cursor:pointer; }
+  button:hover{ background: var(--vermillion-bright); }
+  button.alt{ background: var(--panel-2); border:1px solid var(--line); color: var(--text); }
+  button.alt:hover{ border-color: var(--gold); }
+  button.hidden{ display:none; }
+
+  .gridwrap{ position:relative; display:flex; justify-content:center; margin: 6px 0 4px; }
+  svg.linelayer{ position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+  .cellgrid{ display:grid; grid-template-columns: repeat(5, 46px); grid-template-rows: repeat(5, 46px);
+    gap:5px; position:relative; z-index:2; }
+  .cell{ background: var(--panel-2); border:1px solid var(--line); border-radius:4px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono', monospace; font-weight:700; font-size:16px; color: var(--text);
+    transition: background .2s, border-color .2s, transform .2s; }
+  .cell.src1{ background: var(--vermillion); border-color: var(--vermillion-bright); color:#fff2e6; transform: scale(1.07); }
+  .cell.dst1{ background: var(--gold); border-color:#e6c45a; color:#241a05; transform: scale(1.07); }
+
+  .trace{ margin-top: 14px; background: var(--bg-deep); border:1px solid var(--line); border-radius:4px;
+    padding: 12px 14px; font-family:'JetBrains Mono', monospace; font-size:12px; color: var(--text-dim);
+    min-height: 46px; line-height:1.8; max-height:220px; overflow-y:auto; }
+  .trace .step{ color: var(--text); }
+  .trace .arrow{ color: var(--gold); }
+
+  .output{ margin-top: 14px; background: var(--bg-deep); border: 1px solid var(--line); border-radius:4px;
+    padding: 14px; font-family:'JetBrains Mono', monospace; font-size: 16px; letter-spacing:.03em;
+    color: var(--output-text); word-break: break-all; min-height: 24px; }
+
+  .modepill{ display:inline-block; font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:.08em;
+    text-transform:uppercase; padding:2px 8px; border-radius:10px; margin-left:8px;
+    border:1px solid var(--line); color: var(--text-dim); }
+  .modepill.encrypt{ color: var(--rule1); border-color: var(--rule1); }
+  .modepill.decrypt{ color: var(--rule3); border-color: var(--rule3); }
+
+  footer{ text-align:center; margin-top:46px; color: var(--text-dim); font-family:'JetBrains Mono', monospace; font-size:11px; }
+</style>
+</head>
+<body>
+<div class="pfc-page">
+<div class="wrap">
+  <header>
+    <button class="theme-toggle" id="themeToggle" type="button">
+      <span class="icon" id="themeIcon">☀️</span><span id="themeLabel">Light Mode</span>
+    </button>
+    <div class="eyebrow">Kauṭilya · Arthaśāstra · Tabular Convention (Saṅketa)</div>
+    <h1>Playfair Grid Cipher</h1>
+    <p class="subtitle">Digraph substitution over a keyed 5×5 grid, following the three classical rules:
+      same row, same column, and rectangle (different row &amp; column).</p>
+  </header>
+
+  <div class="grid-2col">
+    <div class="card">
+      <h2>① Build the Grid</h2>
+      <div class="desc">Key seeds the 5×5 square; remaining letters fill in alphabetically (J merges into I).</div>
+      <label for="keyInput">Secret Key</label>
+      <input type="text" id="keyInput" value="CHANAKYA" autocomplete="off" spellcheck="false">
+      <div class="gridwrap" id="gridWrap">
+        <svg class="linelayer" id="lineLayer"></svg>
+        <div class="cellgrid" id="cellGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>② Encrypt / Decrypt <span class="modepill encrypt" id="modePill">ENCRYPT</span></h2>
+      <div class="desc">Only letters are processed (spaces/punctuation are stripped — standard Playfair behaviour).</div>
+      <label for="msgInput">Message</label>
+      <input type="text" id="msgInput" value="MEET AT DAWN" autocomplete="off" spellcheck="false">
+
+      <div class="btnrow">
+        <button id="encBtn">Encrypt</button>
+        <button class="alt hidden" id="decBtn">Decrypt</button>
+      </div>
+
+      <div class="output" id="outputBox">—</div>
+      <div class="trace" id="traceBox">Letter-by-letter trace will appear here…</div>
+    </div>
+  </div>
+
+  <footer>Playfair Grid Cipher · digraph substitution · IKS in Computational Systems</footer>
+</div>
+</div>
+</div>
+
+<script>
+// ---------- theme toggle ----------
+(function(){
+  const htmlEl = document.documentElement;
+  const btn = document.getElementById('themeToggle');
+  const icon = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+  function applyTheme(theme){
+    htmlEl.setAttribute('data-theme', theme);
+    if(theme === 'light'){ icon.innerHTML = '&#127769;'; label.textContent = 'Dark Mode'; }
+    else { icon.innerHTML = '&#9728;&#65039;'; label.textContent = 'Light Mode'; }
+  }
+  btn.addEventListener('click', () => {
+    const current = htmlEl.getAttribute('data-theme');
+    applyTheme(current === 'dark' ? 'light' : 'dark');
+  });
+  applyTheme('dark');
+})();
+
+// ---------- grid ----------
+function buildGrid(key){
+  key = (key||'').toUpperCase().replace(/[^A-Z]/g,'').replace(/J/g,'I');
+  const seen = new Set(); const seq = [];
+  for(const ch of key){ if(!seen.has(ch)){ seen.add(ch); seq.push(ch); } }
+  for(let c=65;c<=90;c++){
+    const ch = String.fromCharCode(c);
+    if(ch==='J') continue;
+    if(!seen.has(ch)){ seen.add(ch); seq.push(ch); }
+  }
+  const grid = [];
+  for(let r=0;r<5;r++) grid.push(seq.slice(r*5, r*5+5));
+  return grid;
+}
+function findPos(grid, ch){
+  for(let r=0;r<5;r++) for(let c=0;c<5;c++) if(grid[r][c]===ch) return [r,c];
+  return null;
+}
+
+// ---------- digraph prep ----------
+function prepareDigraphsEncrypt(clean){
+  const arr = clean.split('');
+  if(arr.length % 2 !== 0){ arr.push('X'); }
+  const digraphs = [];
+  for(let k=0;k<arr.length;k+=2){ digraphs.push([arr[k], arr[k+1]]); }
+  return digraphs;
+}
+function chunkPairsDecrypt(clean){
+  const pairs = [];
+  for(let i=0;i<clean.length;i+=2){ pairs.push([clean[i], clean[i+1] || 'X']); }
+  return pairs;
+}
+
+// ---------- rule application ----------
+function applyRule(a,b,grid,mode){
+  const pa = findPos(grid,a), pb = findPos(grid,b);
+  const [ra,ca] = pa, [rb,cb] = pb;
+  const fwd = mode === 'encrypt' ? 1 : 4;
+  if(ra === rb){
+    return { out: [grid[ra][(ca+fwd)%5], grid[rb][(cb+fwd)%5]], rule:1, pa, pb };
+  } else if(ca === cb){
+    return { out: [grid[(ra+fwd)%5][ca], grid[(rb+fwd)%5][cb]], rule:2, pa, pb };
+  } else {
+    return { out: [grid[ra][cb], grid[rb][ca]], rule:3, pa, pb };
+  }
+}
+function transformMessage(text, key, mode){
+  const grid = buildGrid(key);
+  const clean = text.toUpperCase().replace(/[^A-Z]/g,'').replace(/J/g,'I');
+  const digraphs = mode === 'encrypt' ? prepareDigraphsEncrypt(clean) : chunkPairsDecrypt(clean);
+  const results = digraphs.map(([a,b]) => {
+    const r = applyRule(a,b,grid,mode);
+    return { in:[a,b], out:r.out, rule:r.rule, pa:r.pa, pb:r.pb };
+  });
+  const outText = results.map(r => r.out.join('')).join('');
+  return { outText, results, grid, clean };
+}
+function flattenToSingleLetters(results, grid){
+  const steps = [];
+  for(const r of results){
+    steps.push({ letter: r.in[0], out: r.out[0], srcPos: r.pa, dstPos: findPos(grid, r.out[0]) });
+    steps.push({ letter: r.in[1], out: r.out[1], srcPos: r.pb, dstPos: findPos(grid, r.out[1]) });
+  }
+  return steps;
+}
+
+// ---------- rendering ----------
+const cellGrid = document.getElementById('cellGrid');
+const lineLayer = document.getElementById('lineLayer');
+const keyInput = document.getElementById('keyInput');
+const msgInput = document.getElementById('msgInput');
+const outputBox = document.getElementById('outputBox');
+const traceBox = document.getElementById('traceBox');
+const modePill = document.getElementById('modePill');
+const encBtn = document.getElementById('encBtn');
+const decBtn = document.getElementById('decBtn');
+
+let workingText = msgInput.value;
+
+function renderGrid(grid){
+  cellGrid.innerHTML = '';
+  for(let r=0;r<5;r++) for(let c=0;c<5;c++){
+    const div = document.createElement('div');
+    div.className = 'cell'; div.dataset.r = r; div.dataset.c = c;
+    div.textContent = grid[r][c];
+    cellGrid.appendChild(div);
+  }
+}
+function cellEl(r,c){ return cellGrid.querySelector(`[data-r="${r}"][data-c="${c}"]`); }
+
+function clearHighlight(){
+  cellGrid.querySelectorAll('.cell').forEach(el => el.classList.remove('src1','dst1'));
+  lineLayer.innerHTML = '';
+}
+function drawLine(elA, elB, color){
+  const wrapRect = document.getElementById('gridWrap').getBoundingClientRect();
+  const a = elA.getBoundingClientRect(), b = elB.getBoundingClientRect();
+  const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+  line.setAttribute('x1', a.left + a.width/2 - wrapRect.left);
+  line.setAttribute('y1', a.top + a.height/2 - wrapRect.top);
+  line.setAttribute('x2', b.left + b.width/2 - wrapRect.left);
+  line.setAttribute('y2', b.top + b.height/2 - wrapRect.top);
+  line.setAttribute('stroke', color); line.setAttribute('stroke-width','2');
+  line.setAttribute('stroke-dasharray','4 3'); line.setAttribute('opacity','0.9');
+  lineLayer.appendChild(line);
+}
+function highlightSingle(srcPos, dstPos){
+  clearHighlight();
+  cellEl(srcPos[0],srcPos[1]).classList.add('src1');
+  cellEl(dstPos[0],dstPos[1]).classList.add('dst1');
+  drawLine(cellEl(srcPos[0],srcPos[1]), cellEl(dstPos[0],dstPos[1]), '#c9a227');
+}
+function renderTraceAll(steps){
+  traceBox.innerHTML = steps.map(s =>
+    `<span class="step">${s.letter}</span> <span class="arrow">→</span> <span class="step">${s.out}</span><br>`
+  ).join('');
+}
+function setModePill(mode){
+  modePill.textContent = mode.toUpperCase();
+  modePill.className = 'modepill ' + mode;
+}
+function showEncryptPhase(){ encBtn.classList.remove('hidden'); decBtn.classList.add('hidden'); }
+function showDecryptPhase(){ encBtn.classList.add('hidden'); decBtn.classList.remove('hidden'); }
+
+function doEncrypt(){
+  const key = keyInput.value;
+  setModePill('encrypt');
+  const { outText, results, grid } = transformMessage(msgInput.value, key, 'encrypt');
+  const steps = flattenToSingleLetters(results, grid);
+  outputBox.textContent = outText || '—';
+  renderTraceAll(steps);
+  if(steps.length){ const last = steps[steps.length-1]; highlightSingle(last.srcPos, last.dstPos); }
+  else { clearHighlight(); }
+  workingText = outText;
+  showDecryptPhase();
+}
+function doDecrypt(){
+  const key = keyInput.value;
+  setModePill('decrypt');
+  const { outText, results, grid } = transformMessage(workingText, key, 'decrypt');
+  const steps = flattenToSingleLetters(results, grid);
+  outputBox.textContent = outText || '—';
+  renderTraceAll(steps);
+  if(steps.length){ const last = steps[steps.length-1]; highlightSingle(last.srcPos, last.dstPos); }
+  else { clearHighlight(); }
+  showEncryptPhase();
+}
+
+encBtn.addEventListener('click', doEncrypt);
+decBtn.addEventListener('click', doDecrypt);
+keyInput.addEventListener('input', () => { renderGrid(buildGrid(keyInput.value)); clearHighlight(); });
+
+renderGrid(buildGrid(keyInput.value));
+showEncryptPhase();
+doEncrypt();
+window.addEventListener('resize', clearHighlight);
+</script>
+</body>
+</html>
